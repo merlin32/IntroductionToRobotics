@@ -1,2 +1,8 @@
-# IntroductionToRobotics
-Personal repo for the course Introduction to Robotics
+# Introduction to robotics (2026 - 2027)
+
+The scope of this repository is to upload the solutions for the homework assignments given during the *Introduction to Robotics* course held at the Faculty of Mathematics and Computer Science, University of Bucharest in the 3rd year.
+
+Each homework has an attached link below and includes the requirement, files, implementation details (if applicable), images of the setup and demos of the final "product".
+
+## Homeworks
+[Homework 1](./Homework%201/) - **Basic Electrical Circuits**
