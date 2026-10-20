@@ -35,12 +35,13 @@ Calculated values must be compared with the simulation values.
 
 ## Files
 
-Circuits used during simulations have been saved to the following files:
+Circuits used during simulations have been saved to the following files within the Circuits folder:
 
-1) [Series(5_V_DC).txt](Series(5_V_DC).txt)
-2) [Parallel(9_V_DC).txt](Parallel(9_V_DC).txt)
-3) [RC_Circuit(12_V_DC)_Parallel.txt](RC_Circuit(12_V_DC)_Parallel.txt)
-4) [RC_Circuit(12_V_DC)_Series.txt](RC_Circuit(12_V_DC)_Series.txt)
+1) [Series(5_V_DC).txt](Circuits/Series(5_V_DC).txt)
+2) [Parallel(9_V_DC).txt](Circuits/Parallel(9_V_DC).txt)
+3) [RC_Circuit(12_V_DC)_Parallel.txt](Circuits/RC_Circuit(12_V_DC)_Parallel.txt)
+4) [RC_Circuit(12_V_DC)_Series.txt](Circuits/RC_Circuit(12_V_DC)_Series.txt)
+5) [Bonus.txt](Circuits/Bonus.txt)
 
 ## Calculating values and performing simulations
 
@@ -94,7 +95,11 @@ The result is 0V, so KVL holds and the calculations are consistent.
 
 #### Simulation and comparison
 
-The circuit ([Series(5_V_DC).txt](Series(5_V_DC).txt)) has been simulated using the Falstad Circuit Simulator. A demo of the simulation is depicted in the [Series Circuit](https://youtu.be/-LFA2qje3lo) video. The table below compares the theoretical values with the values measured in the simulation.
+The circuit has been simulated using the Falstad Circuit Simulator. A demo of the simulation is depicted in the [Series Circuit](https://youtu.be/-LFA2qje3lo) video.
+
+![Series Circuit (5V DC)](<Screenshots/1)Series(5V_DC)/SeriesCircuit_5V.png>)
+
+The table below compares the theoretical values with the values measured in the simulation.
 
 | Quantity | Theoretical | Simulation | Difference |
 |---|---|---|---|
@@ -164,7 +169,11 @@ All results are zero, confirming that KVL and KCL hold.
 
 #### Simulation and comparison
 
-The circuit ([Parallel(9_V_DC).txt](Parallel(9_V_DC).txt)) has been simulated using the Falstad Circuit Simulator. A demo of the simulation is depicted in the [Parallel Circuit](https://www.youtube.com/watch?v=uT1fqK_gLgA) video. The table below compares the theoretical values with the values measured in the simulation.
+The circuit has been simulated using the Falstad Circuit Simulator. A demo of the simulation is depicted in the [Parallel Circuit](https://www.youtube.com/watch?v=uT1fqK_gLgA) video.
+
+![Parallel Circuit (9V DC)](<Screenshots/2)Parallel(9V_DC)/ParallelCircuit_9V.png>)
+
+The table below compares the theoretical values with the values measured in the simulation.
 
 | Quantity | Theoretical | Simulation | Difference |
 |---|---|---|---|
@@ -192,7 +201,7 @@ The third circuit is powered by a 12V DC source and includes a push button (simu
 | Capacitor 2 | C<sub>2</sub> | 120 &mu;F |
 | Red LED (forward voltage) | V<sub>drop</sub> | 2 V |
 
-Two configurations are tested on the same circuit: one with the two capacitors connected in parallel ([RC_Circuit(12_V_DC)_Parallel.txt](RC_Circuit(12_V_DC)_Parallel.txt)) and one with the two capacitors connected in series ([RC_Circuit(12_V_DC)_Series.txt](RC_Circuit(12_V_DC)_Series.txt)). The simulations can be seen in the [RC Circuit - Parallel Configuration](https://youtu.be/VyqD4ifC7J4) and [RC Circuit - Series Configuration](https://youtu.be/V6a-8Sy56IQ) videos.
+Two configurations are tested on the same circuit: one with the two capacitors connected in parallel ([RC_Circuit(12_V_DC)_Parallel.txt](Circuits/RC_Circuit(12_V_DC)_Parallel.txt)) and one with the two capacitors connected in series ([RC_Circuit(12_V_DC)_Series.txt](Circuits/RC_Circuit(12_V_DC)_Series.txt)). The simulations can be seen in the [RC Circuit - Parallel Configuration](https://youtu.be/VyqD4ifC7J4) and [RC Circuit - Series Configuration](https://youtu.be/V6a-8Sy56IQ) videos.
 
 When the switch is closed, current flows from the 12V source to charge the capacitors while turning on the LED. When the switch is opened, the source is disconnected and the capacitors discharge through the resistors and the LED, making the LED gradually fade out. Comparing the two videos, it is immediately visible that in the series configuration the capacitors charge much faster when the switch is closed and discharge much faster when the switch is opened (the LED fades out in a noticeably shorter time) compared to the parallel configuration, because connecting the capacitors in series yields a lower total capacitance and therefore stores less charge.
 
@@ -266,33 +275,39 @@ $$t_{discharge,\ series} = 2 \cdot \tau_{discharge,\ series} = 2 \cdot 74.1\ \te
 
 Both configurations were simulated in the Falstad Circuit Simulator, and the scope was used to measure the time needed to reach the $2\tau$ target voltages during charging ($10.38\ \text{V}$) and discharging ($3.35\ \text{V}$).
 
+Below, the first image presents the parallel configuration, whereas the second image presents the series configuration implemented for this exercise.
+
+![RC Circuit - Parallel Configuration](<Screenshots/3)RC_Circuit(12V_DC)/ParallelConfig/RC_ParallelConfig.png>)
+
+![RC Circuit - Series Configuration](<Screenshots/3)RC_Circuit(12V_DC)/SeriesConfig/RC_SeriesConfig.png>)
+
 **1. Parallel Configuration Measurements**
 
 - **Charging:** Starting from $0\ \text{V}$ at $t = 0\ \text{ms}$, the voltage reaches $10.353\ \text{V}$ at **$109.5\ \text{ms}$**.
 
-![Parallel Charging Time](ParallelChargeTime.png)
+![Parallel Charging Time](<Screenshots/3)RC_Circuit(12V_DC)/ParallelConfig/ParallelChargeTime.png>)
 
 - **Discharging:** The switch is opened at $t_1 = 610.6\ \text{ms}$ when the capacitor voltage is $12\ \text{V}$, and the voltage drops to $3.328\ \text{V}$ at $t_2 = 1.151\ \text{s}$ ($1151\ \text{ms}$):
 
 $$t_{discharge,\ parallel\ (sim)} = 1151\ \text{ms} - 610.6\ \text{ms} = 540.4\ \text{ms}$$
 
-![Parallel Time Before Discharge](TimeBeforeDischarge.png)
+![Parallel Time Before Discharge](<Screenshots/3)RC_Circuit(12V_DC)/ParallelConfig/TimeBeforeDischarge.png>)
 
-![Parallel Time After Discharge](TimeAfterDischarge.png)
+![Parallel Time After Discharge](<Screenshots/3)RC_Circuit(12V_DC)/ParallelConfig/TimeAfterDischarge.png>)
 
 **2. Series Configuration Measurements**
 
 - **Charging:** Starting from $0\ \text{V}$ at $t = 0\ \text{ms}$, the voltage reaches $10.396\ \text{V}$ at **$28.05\ \text{ms}$**.
 
-![Series Charging Time](SeriesChargeTime.png)
+![Series Charging Time](<Screenshots/3)RC_Circuit(12V_DC)/SeriesConfig/SeriesChargeTime.png>)
 
 - **Discharging:** The switch is opened at $t_1 = 176.5\ \text{ms}$ when the capacitor voltage is $12\ \text{V}$, and the voltage drops to $3.352\ \text{V}$ at $t_2 = 310.5\ \text{ms}$:
 
 $$t_{discharge,\ series\ (sim)} = 310.5\ \text{ms} - 176.5\ \text{ms} = 134\ \text{ms}$$
 
-![Series Time Before Discharge](TimeBeforeDischargeSeries2.png)
+![Series Time Before Discharge](<Screenshots/3)RC_Circuit(12V_DC)/SeriesConfig/TimeBeforeDischargeSeries.png>)
 
-![Series Time After Discharge](TimeAfterDischargeSeries.png)
+![Series Time After Discharge](<Screenshots/3)RC_Circuit(12V_DC)/SeriesConfig/TimeAfterDischargeSeries.png>)
 
 **3. Comparison Summary**
 
@@ -306,6 +321,22 @@ $$t_{discharge,\ series\ (sim)} = 310.5\ \text{ms} - 176.5\ \text{ms} = 134\ \te
 During charging, the simulated times closely match the theoretical predictions (within 0.5% to 3%), as the charging path only goes through the voltage source, the switch and the two resistors R<sub>1</sub> and R<sub>2</sub>; the small difference comes from the resolution of the oscilloscope cursor in Falstad (e.g., reading $10.353\ \text{V}$ instead of the exact $10.38\ \text{V}$).
 
 During discharging, the simulated times are about 9% shorter than the theoretical values in both configurations. As seen in the previous sections, the simulator's LED model takes slightly less than $2\ \text{V}$, leaving a larger voltage across the resistors and allowing the capacitors to discharge slightly faster to the $3.35\ \text{V}$ threshold.
+
+### Bonus
+
+As a bonus, to obtain a different behavior on one circuit, the RC series configuration was modified by adding a direct wire between the node right after the switch and the return line connected to the negative terminal of the 12V source ([Bonus.txt](Circuits/Bonus.txt)). This new wire forms a third branch in parallel with both the upper capacitor branch and the lower resistor-LED branch, as shown in the screenshot below:
+
+![Bonus Circuit - Short Circuit](Screenshots/Bonus.png)
+
+When the switch is closed, the circuit is short-circuited through the newly added wire. Since wires in the simulator have negligible resistance ($R_{wire} \approx 0\ \Omega$), the current takes the path of least resistance and flows entirely through this new branch.
+
+Using Ohm's Law, because the added wire has $R_{wire} \approx 0\ \Omega$, the voltage drop across this branch is $V_{wire} = I_{wire} \cdot R_{wire} \approx 0\ \text{V}$. According to Kirchhoff's Voltage Law, parallel branches connected between the same two nodes must have the same voltage drop, which forces the voltage across both the upper capacitor branch and the lower resistor-LED branch to be $0\ \text{V}$ as well.
+
+With $0\ \text{V}$ across the upper and lower branches, Ohm's Law gives no current through the capacitors or the resistors ($I_{cap} = 0\ \text{A}$ and $I_{LED} = 0\ \text{A}$), and the voltage is also below the $2\ \text{V}$ forward threshold needed to turn on the LED. Applying Kirchhoff's Current Law at the node right after the switch confirms that the entire source current flows through the wire branch:
+
+$$I_{total} = I_{wire} + I_{cap} + I_{LED} = I_{wire} + 0\ \text{A} + 0\ \text{A} = I_{wire}$$
+
+As shown in the simulation screenshot, the yellow current indicators circulate exclusively through the source and the middle short-circuit wire, while the capacitor branch and the LED branch remain completely inactive. Consequently, the capacitors never charge when the switch is closed and the LED stays off.
 
 ## Conclusion
 
