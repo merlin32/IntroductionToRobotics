@@ -5,4 +5,5 @@ The scope of this repository is to upload the solutions for the homework assignm
 Each homework has an attached link below and includes the requirement, files, implementation details (if applicable), images of the setup and demos of the final "product".
 
 ## Homeworks
-[Homework 1](./Homework%201/) - **Basic Electrical Circuits**
+[Homework 2](./Homework%202/) - **Basic Electrical Circuits**
+[Homework 3](./Homework%203/) - **Fan Control and Status Panel**

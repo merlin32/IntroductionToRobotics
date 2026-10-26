@@ -136,4 +136,4 @@ Several additional features were implemented to improve signal stability and vis
 
 ## Video Demonstration
 
-- **YouTube Link:** *[Link will be added here]*
+- **YouTube Link:** [Watch Demo Video](https://youtu.be/M22YblzNJ-s)
