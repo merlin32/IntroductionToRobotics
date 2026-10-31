@@ -27,7 +27,7 @@ void loop()
 
   unsigned long currentTime = millis();
   
-  updateButton(currentTime, currentMode, prevMode);
+  updateButton(currentTime, currentMode);
   updateLamp(currentTime, currentMode, prevMode);
   updateHeartbeat(currentTime);
 }

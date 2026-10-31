@@ -1,25 +1,8 @@
 #include "pushButton.h"
+#include "lamp.h"
 
 void IRAM_ATTR handleButtonInterrupt(){
   pushButtonEvent = true;
-}
-
-void printState(LampMode currentMode){
-    switch (currentMode)
-    {
-        case MODE_OFF:
-          Serial.println("Current mode: OFF");
-          break;
-        case MODE_DIM:
-          Serial.println("Current mode: DIM");
-          break;
-        case MODE_FULL:
-          Serial.println("Current mode: FULL");
-          break;
-        case MODE_BLINK:
-          Serial.println("Current mode: BLINK");
-          break;
-    }
 }
 
 //reset logic
@@ -28,8 +11,7 @@ void onConfirmedPress(unsigned long currentTime,
                       int pushButtonState,
                       bool &longPressHandled, 
                       unsigned long &pressStartTime, 
-                      LampMode &currentMode, 
-                      LampMode &prevMode){
+                      LampMode &currentMode){
     if(pushButtonState == HIGH && reading == LOW){
         longPressHandled = false;
         pressStartTime = currentTime;
@@ -38,7 +20,6 @@ void onConfirmedPress(unsigned long currentTime,
     if(reading == LOW && !longPressHandled){
         if(currentTime - pressStartTime >= longPressInterval){
             longPressHandled = true;
-            prevMode = currentMode;
             currentMode = MODE_OFF;
             printState(currentMode);
         }
@@ -51,28 +32,54 @@ void onConfirmedRelease(unsigned long currentTime,
                         int &pushButtonState, 
                         bool longPressHandled, 
                         bool &isLastDebounceReseted, 
-                        LampMode &currentMode, 
-                        LampMode &prevMode){
+                        LampMode &currentMode){
+
+    static unsigned long firstPressTime = 0;
+    static bool hasPressedOnce = false;
+    static int clickCounter = 0;
+
     if (reading != pushButtonState)
     {
       if (pushButtonState == LOW && reading == HIGH && !longPressHandled)
       {
-        prevMode = currentMode;
-        currentMode = (LampMode)((currentMode + 1) % 4);
-        printState(currentMode);
+        if(!hasPressedOnce){
+          firstPressTime = currentTime;
+          hasPressedOnce = true;
+        }
+        clickCounter++;
+
+        if(currentTime - firstPressTime <= doubleClickInterval && clickCounter == 2){
+          currentMode = MODE_FULL;
+          printState(currentMode);
+          hasPressedOnce = false;
+          clickCounter = 0;
+        }
+      }
+
+      if (pushButtonState == LOW && reading == HIGH && longPressHandled){
+        clickCounter = 0;
+        hasPressedOnce = false;
       }
 
       pushButtonState = reading;
     }
 
-    if (reading == HIGH)
+    if (clickCounter == 1 && (currentTime - firstPressTime > doubleClickInterval))
+    {
+      currentMode = (LampMode)((currentMode + 1) % MODE_COUNT);
+      printState(currentMode);
+      hasPressedOnce = false;
+      clickCounter = 0;
+    }
+
+    if (reading == HIGH && clickCounter == 0)
     {
       pushButtonEvent = false;
       isLastDebounceReseted = false;
     }
 }
 
-void updateButton(unsigned long currentTime, LampMode &currentMode, LampMode &prevMode){
+void updateButton(unsigned long currentTime, LampMode &currentMode){
   static bool isLastDebounceReseted = false;
   static unsigned long lastDebounceTime = 0;
   static unsigned long pressStartTime = 0;
@@ -92,8 +99,8 @@ void updateButton(unsigned long currentTime, LampMode &currentMode, LampMode &pr
 
     if (currentTime - lastDebounceTime >= debounceDelay)
     {
-      onConfirmedPress(currentTime, reading, pushButtonState, longPressHandled, pressStartTime, currentMode, prevMode);
-      onConfirmedRelease(currentTime, reading, pushButtonState, longPressHandled, isLastDebounceReseted, currentMode, prevMode);
+      onConfirmedPress(currentTime, reading, pushButtonState, longPressHandled, pressStartTime, currentMode);
+      onConfirmedRelease(currentTime, reading, pushButtonState, longPressHandled, isLastDebounceReseted, currentMode);
     }
   }
 }
