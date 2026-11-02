@@ -39,13 +39,13 @@ The push button is configured using the ESP32's internal pull-up resistor (`INPU
 ### Schematics
 
 #### Breadboard view
-![Smart Lamp Schematic](schematics/SmartLampSchematic_schem.jpg)
+<img src="schematics/SmartLampSchematic_schem.jpg" alt="Smart Lamp Schematic" width="600">
 
 #### Circuit View
-![Smart Lamp Circuit](schematics/SmartLampSchematic_circuit.jpg)
+<img src="schematics/SmartLampSchematic_circuit.jpg" alt="Smart Lamp Circuit" height="500">
 
 #### Physical Circuit
-![Physical Circuit](images/PhysicalCircuit.jpeg)
+<img src="images/PhysicalCircuit.jpeg" alt="Physical Circuit" height="430">
 
 ### Key Design Decisions
 
