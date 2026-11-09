@@ -74,13 +74,13 @@
 ### Schematics & Circuit Photos
 
 #### Breadboard View
-![Breadboard Wiring](schematics/StopTheCounter_bb.jpg)
+<img src="schematics/StopTheCounter_bb.jpg" alt="Breadboard Wiring" width="600">
 
 #### Circuit Schematic
-![Circuit Schematic](schematics/StopTheCounter_schem.jpg)
+<img src="schematics/StopTheCounter_schem.jpg" alt="Circuit Schematic" width="600">
 
 #### Assembled Physical Circuit
-![Physical Circuit](images/PhysicalCircuit.jpeg)
+<img src="images/PhysicalCircuit.jpeg" alt="Physical Circuit" width="500">
 
 ### Project Structure
 
