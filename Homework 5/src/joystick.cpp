@@ -33,6 +33,12 @@ void joystickAction(JoyActions &currentState){
         }
     }
 
+    // Ignore X/Y tilt while the button is pressed or bouncing
+    if (reading == LOW || buttonState == LOW) {
+        lastJoystickReadMs = currentTime;
+        return;
+    }
+
     if (currentTime - lastJoystickReadMs >= JOYSTICK_INTERVAL_MS) {
         lastJoystickReadMs = currentTime;
 

@@ -1,6 +1,7 @@
 #include "gameLogic.h"
 
 static bool startValueWasInit = false;
+static uint8_t bestScore = 0;
 
 void gameStart(bool &inGameIntro, bool &isGameRunning){
     static uint32_t lastStartAnimationStepMs = 0;
@@ -87,7 +88,8 @@ uint16_t errorCalc(const uint16_t currentValue, const uint16_t target){
 }
 
 void printStats(const uint16_t target, const uint16_t currentValue, const uint16_t error, const uint8_t score){
-    Serial.printf("Target: %u || Stopped Value: %u || Error: %u || Score: %u\n", target, currentValue, error, score);
+    Serial.printf("Target: %u || Stopped Value: %u || Error: %u || Score: %u || Best score: %u\n", 
+                   target, currentValue, error, score, bestScore);
 }
 
 uint8_t calculateScore(uint16_t error)
@@ -100,6 +102,55 @@ uint8_t calculateScore(uint16_t error)
     }
     // Smooth linear interpolation between 170 and 350:
     return (uint8_t)(((350 - error) * 100) / 180);
+}
+
+bool hackerMode(const JoyActions action, const uint16_t target){
+    static uint32_t lastHackerModeStartMs = 0;
+    static JoyActions lastAction = action;
+    static bool inHackerMode = false;
+    static uint8_t inputCount = 0;
+
+    uint32_t currentTime = millis();
+
+    if(!inHackerMode){
+        if(action == JOY_LEFT && inputCount == 0){
+            inputCount++;
+            lastAction = action;
+            lastHackerModeStartMs = currentTime;
+        }
+        else if(inputCount){
+            if(currentTime - lastHackerModeStartMs <= HACKER_MODE_DETECT_MS){
+                if((lastAction == JOY_LEFT && action == JOY_RIGHT) ||
+                   (lastAction == JOY_RIGHT && action == JOY_LEFT)){
+                    inputCount++;
+                    lastAction = action;
+                    lastHackerModeStartMs = currentTime;
+                }
+            } else {
+                inputCount = 0;
+            }
+
+            if(inputCount == 4){
+                inHackerMode = true;
+                inputCount = 0;
+                // Pass JOY_CENTER on the first frame so the triggering JOY_RIGHT doesn't move the cursor!
+                digitEdit(JOY_CENTER, inHackerMode);
+                return inHackerMode;
+            }
+        }
+        return false;
+    }
+
+    uint16_t editedValue = digitEdit(action, inHackerMode);
+    if(!inHackerMode){
+        uint16_t error = errorCalc(editedValue, target);
+        uint8_t score = calculateScore(error);
+            if(score > bestScore){
+                bestScore = score;
+            }
+        printStats(target, editedValue, error, score);
+    }
+    return inHackerMode;
 }
 
 void gameFlow(){
@@ -133,7 +184,11 @@ void gameFlow(){
             setDisplayNumber(0);
 
             uint16_t error = errorCalc(0, target);
-            printStats(target, 0, error, calculateScore(error));
+            uint8_t score = calculateScore(error);
+            if(score > bestScore){
+                bestScore = score;
+            }
+            printStats(target, 0, error, score);
         }
         else if (action == JOY_PRESS){
             isGameRunning = false;
@@ -141,11 +196,20 @@ void gameFlow(){
             setDisplayNumber(currentValue);
 
             uint16_t error = errorCalc(currentValue, target);
-            printStats(target, currentValue, error, calculateScore(error));
+            uint8_t score = calculateScore(error);
+            if(score > bestScore){
+                bestScore = score;
+            }
+            printStats(target, currentValue, error, score);
         }
     }
 
-    if (action == JOY_DOWN && !isGameRunning && !inGameIntro && atGameEnd){
+    bool isEditing = false;
+    if(atGameEnd && !isGameRunning && !inGameIntro){
+        isEditing = hackerMode(action, target);
+    }
+
+    if (action == JOY_DOWN && !isGameRunning && !inGameIntro && atGameEnd && !isEditing){
         wasTargetSet = false;
         atGameEnd = false;
     }

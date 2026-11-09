@@ -90,3 +90,109 @@ void setDisplayNumber(uint16_t number){
         }
     }
 }
+
+uint16_t digitEdit(const JoyActions action, bool &inHackerMode){
+    static bool isEditInit = false;
+    static int8_t selectedDigit = 0;
+    static int8_t editedDigits[displayCount] = {0, 0, 0, 0}; // -1 = blank, 0..9 = digit
+    static uint32_t lastBlinkingTimeMs = 0;
+    static bool showSelectedDigit = true;
+
+    uint32_t currentTime = millis();
+
+    // Initialize once when entering digitEdit: load stopped number & start on leftmost digit (0)
+    if(!isEditInit){
+        selectedDigit = 0;
+        showSelectedDigit = true;
+        lastBlinkingTimeMs = currentTime;
+
+        for(int i = 0; i < displayCount; i++){
+            if(displayBuffer[i] == 0b00000000){
+                editedDigits[i] = -1;
+            }
+            else{
+                editedDigits[i] = 0;
+                for(int d = 0; d < 10; d++){
+                    if(displayBuffer[i] == byteEncodings[d]){
+                        editedDigits[i] = d;
+                        break;
+                    }
+                }
+            }
+        }
+        isEditInit = true;
+    }
+
+    // Move selection LEFT / RIGHT
+    if(action == JOY_LEFT){
+        selectedDigit--;
+        if(selectedDigit < 0){
+            selectedDigit = 0;
+        }
+        showSelectedDigit = true;
+        lastBlinkingTimeMs = currentTime;
+    }
+
+    if(action == JOY_RIGHT){
+        selectedDigit++;
+        if(selectedDigit >= displayCount){
+            selectedDigit = displayCount - 1;
+        }
+        showSelectedDigit = true;
+        lastBlinkingTimeMs = currentTime;
+    }
+
+    // Increment / Decrement the selected digit
+    if(action == JOY_UP){
+        editedDigits[selectedDigit]++;
+        if(editedDigits[selectedDigit] > 9){
+            editedDigits[selectedDigit] = -1; // blank state
+        }
+        showSelectedDigit = true;
+        lastBlinkingTimeMs = currentTime;
+    }
+
+    if(action == JOY_DOWN){
+        editedDigits[selectedDigit]--;
+        if(editedDigits[selectedDigit] < -1){
+            editedDigits[selectedDigit] = 9;
+        }
+        showSelectedDigit = true;
+        lastBlinkingTimeMs = currentTime;
+    }
+
+    // Toggling blink state of the currently selected digit every 500ms
+    if(currentTime - lastBlinkingTimeMs >= BLINKING_INTERVAL_MS){
+        lastBlinkingTimeMs = currentTime;
+        showSelectedDigit = !showSelectedDigit;
+    }
+
+    // Updating displayBuffer for all 4 digits
+    for(int i = 0; i < displayCount; i++){
+        if(i == selectedDigit && !showSelectedDigit){
+            displayBuffer[i] = 0b00000000;
+        }
+        else if(editedDigits[i] == -1){
+            // If blank, show Decimal Point when selected to know where the cursor is
+            displayBuffer[i] = (i == selectedDigit) ? 0b00000001 : 0b00000000;
+        }
+        else{
+            displayBuffer[i] = byteEncodings[editedDigits[i]];
+        }
+    }
+
+    // On JOY_PRESS it saves the 4-digit number, displays it stably, and exits edit mode
+    if(action == JOY_PRESS){
+        uint16_t savedNumber = 0;
+        for(int i = 0; i < displayCount; i++){
+            uint8_t digitVal = (editedDigits[i] < 0) ? 0 : editedDigits[i];
+            savedNumber = savedNumber * 10 + digitVal;
+        }
+        setDisplayNumber(savedNumber);
+        isEditInit = false;
+        inHackerMode = false;
+        return savedNumber;
+    }
+
+    return 0;
+}

@@ -19,4 +19,8 @@ inline const uint8_t JOY_X = 4;
 inline const uint8_t JOY_Y = 0;
 inline const uint8_t JOY_SW = 15;
 
+//built-in LED
+
+inline const uint8_t builtInLED = 2;
+
 #endif

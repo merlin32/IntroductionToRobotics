@@ -8,4 +8,4 @@ Each homework has an attached link below and includes the requirement, files, im
 [Homework 2](./Homework%202/) - **Basic Electrical Circuits**\
 [Homework 3](./Homework%203/) - **Fan Control and Status Panel**\
 [Homework 4](./Homework%204/) - **Smart Lamp Controller**\
-[Homework 5](./Homework%205/) - **Stop the counter!**\
+[Homework 5](./Homework%205/) - **Stop the counter!**
