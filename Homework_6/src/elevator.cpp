@@ -38,7 +38,7 @@ static void send_log(const bool is_warning, const char* format, ...){
     xQueueSend(log_queue, &event, 0);
 }
 
-static void send_queue_log(){
+static void send_queue_log(const bool end_batch = false){
     char buffer[10] = "[";
     int offset = 1;
     for(int i = 0; i < active_requests_count; i++){
@@ -46,7 +46,7 @@ static void send_queue_log(){
                            (i > 0) ? ", " : "", active_requests[i] + 1);
     }
     snprintf(buffer + offset, sizeof(buffer) - offset, "]");
-    send_log(false, "Requests: %s", buffer);
+    send_log(false, end_batch ? "Requests: %s\n" : "Requests: %s", buffer);
 }
 
 static bool should_swap(const int a, const int b, const bool going_up){
@@ -100,7 +100,7 @@ void elevator_init(){
     xTaskCreatePinnedToCore(elevator_simulation, "Elevator Sim", 4096, nullptr, 5, nullptr, 1);
 
     send_log(false, "Initialized at Floor %d", current_floor + 1);
-    send_log(false, "State: DOORS_OPEN");
+    send_log(false, "State: DOORS_OPEN\n");
 }
 
 void elevator_floor_request(const int requested_floor){
@@ -109,17 +109,17 @@ void elevator_floor_request(const int requested_floor){
     }
 
     if (current_floor == requested_floor && current_state == DOORS_OPEN){
-        send_log(true, "Request for Floor %d ignored (already at Floor %d)", requested_floor + 1, requested_floor + 1);
+        send_log(true, "Request for Floor %d ignored (already at Floor %d)\n", requested_floor + 1, requested_floor + 1);
         return;
     }
 
     if (floor_requested[requested_floor]){
-        send_log(true, "Duplicate request for Floor %d ignored", requested_floor + 1);
+        send_log(true, "Duplicate request for Floor %d ignored\n", requested_floor + 1);
         return;
     }
 
     if (active_requests_count >= floors_count){
-        send_log(true, "Floor queue is full!");
+        send_log(true, "Floor queue is full!\n");
         return;
     }
 
@@ -130,11 +130,13 @@ void elevator_floor_request(const int requested_floor){
     sort_active_requests();
     ESP_ERROR_CHECK(gpio_set_level(LED_FLOORS[requested_floor], 1));
 
-    send_log(false, "Floor %d requested", requested_floor + 1);
-    send_queue_log();
+    bool target_changed = (current_state == DOORS_CLOSING || current_state == MOVING) && active_requests[0] != previous_target;
 
-    if ((current_state == DOORS_CLOSING || current_state == MOVING) && active_requests[0] != previous_target){
-        send_log(false, "Destination: Floor %d", active_requests[0] + 1);
+    send_log(false, "Floor %d requested", requested_floor + 1);
+    send_queue_log(!target_changed);
+
+    if (target_changed){
+        send_log(false, "Destination: Floor %d\n", active_requests[0] + 1);
     }
 }
 
@@ -155,7 +157,7 @@ void elevator_simulation(void* pvParameter){
                         buzzer_play_tone(0, 0);
 
                         send_log(false, "State: DOORS_CLOSING");
-                        send_log(false, "Destination: Floor %d", active_requests[0] + 1);
+                        send_log(false, "Destination: Floor %d\n", active_requests[0] + 1);
                     }
                 }
                 break;
@@ -168,7 +170,7 @@ void elevator_simulation(void* pvParameter){
                     current_state = MOVING;
                     state_timer = now;
 
-                    send_log(false, "State: MOVING");
+                    send_log(false, "State: MOVING\n");
                 }
                 break;
 
@@ -194,9 +196,9 @@ void elevator_simulation(void* pvParameter){
                         state_timer = now;
 
                         send_log(false, "Arrived at Floor %d", current_floor + 1);
-                        send_log(false, "State: DOORS_OPENING");
+                        send_log(false, "State: DOORS_OPENING\n");
                     } else {
-                        send_log(false, "Reached Floor %d", current_floor + 1);
+                        send_log(false, "Reached Floor %d\n", current_floor + 1);
                     }
                 }
                 break;
@@ -222,7 +224,7 @@ void elevator_simulation(void* pvParameter){
 
                     send_log(false, "Request for Floor %d completed", current_floor + 1);
                     send_queue_log();
-                    send_log(false, "State: DOORS_OPEN");
+                    send_log(false, "State: DOORS_OPEN\n");
                 }
                 break;
         }
