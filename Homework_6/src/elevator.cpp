@@ -7,7 +7,6 @@
 #include <cstdio>
 #include <cstdarg>
 
-QueueHandle_t floor_queue = nullptr;
 static QueueHandle_t log_queue = nullptr;
 
 static const char *TAG = "ELEVATOR";
@@ -50,8 +49,48 @@ static void send_queue_log(){
     send_log(false, "Requests: %s", buffer);
 }
 
+static bool should_swap(const int a, const int b, const bool going_up){
+    if (going_up){
+        bool a_ahead = (a > current_floor);
+        bool b_ahead = (b > current_floor);
+        if (a_ahead != b_ahead){
+            return !a_ahead;
+        }
+        return a_ahead ? (a > b) : (a < b);
+    } else {
+        bool a_ahead = (a < current_floor);
+        bool b_ahead = (b < current_floor);
+        if (a_ahead != b_ahead){
+            return !a_ahead;
+        }
+        return a_ahead ? (a < b) : (a > b);
+    }
+}
+
+static void sort_active_requests(){
+    if (active_requests_count <= 1){
+        return;
+    }
+
+    int start_index = (current_state == DOORS_OPENING) ? 1 : 0;
+    if (start_index >= active_requests_count - 1){
+        return;
+    }
+
+    bool going_up = (active_requests[start_index] > current_floor);
+
+    for (int i = start_index; i < active_requests_count - 1; i++){
+        for (int j = i + 1; j < active_requests_count; j++){
+            if (should_swap(active_requests[i], active_requests[j], going_up)){
+                int temp = active_requests[i];
+                active_requests[i] = active_requests[j];
+                active_requests[j] = temp;
+            }
+        }
+    }
+}
+
 void elevator_init(){
-    floor_queue = xQueueCreate(floors_count, sizeof(int));
     log_queue = xQueueCreate(16, sizeof(LogEvent));
 
     display_digit(byteEncoding[current_floor + 1]);
@@ -65,7 +104,7 @@ void elevator_init(){
 }
 
 void elevator_floor_request(const int requested_floor){
-    if (floor_queue == nullptr || requested_floor < 0 || requested_floor >= floors_count){
+    if (requested_floor < 0 || requested_floor >= floors_count){
         return;
     }
 
@@ -79,22 +118,27 @@ void elevator_floor_request(const int requested_floor){
         return;
     }
 
-    if (xQueueSend(floor_queue, &requested_floor, 0) != pdPASS){
+    if (active_requests_count >= floors_count){
         send_log(true, "Floor queue is full!");
-    } else {
-        floor_requested[requested_floor] = true;
-        if (active_requests_count < floors_count){
-            active_requests[active_requests_count++] = requested_floor;
-        }
-        ESP_ERROR_CHECK(gpio_set_level(LED_FLOORS[requested_floor], 1));
+        return;
+    }
 
-        send_log(false, "Floor %d requested", requested_floor + 1);
-        send_queue_log();
+    int previous_target = (active_requests_count > 0) ? active_requests[0] : -1;
+
+    floor_requested[requested_floor] = true;
+    active_requests[active_requests_count++] = requested_floor;
+    sort_active_requests();
+    ESP_ERROR_CHECK(gpio_set_level(LED_FLOORS[requested_floor], 1));
+
+    send_log(false, "Floor %d requested", requested_floor + 1);
+    send_queue_log();
+
+    if ((current_state == DOORS_CLOSING || current_state == MOVING) && active_requests[0] != previous_target){
+        send_log(false, "Destination: Floor %d", active_requests[0] + 1);
     }
 }
 
 void elevator_simulation(void* pvParameter){
-    int target_floor = 0;
     TickType_t state_timer = 0;
 
     while(true){
@@ -105,13 +149,13 @@ void elevator_simulation(void* pvParameter){
                 led_blink_reset(LED_ELEVATOR_STATUS);
 
                 if(now - state_timer >= pdMS_TO_TICKS(DOORS_OPENING_MS)){
-                    if(xQueueReceive(floor_queue, &target_floor, 0) == pdPASS){
+                    if(active_requests_count > 0){
                         current_state = DOORS_CLOSING;
                         state_timer = now;
                         buzzer_play_tone(0, 0);
 
                         send_log(false, "State: DOORS_CLOSING");
-                        send_log(false, "Destination: Floor %d", target_floor + 1);
+                        send_log(false, "Destination: Floor %d", active_requests[0] + 1);
                     }
                 }
                 break;
@@ -133,6 +177,7 @@ void elevator_simulation(void* pvParameter){
 
                 if(now - state_timer >= pdMS_TO_TICKS(ELEVATOR_TRAVEL_MS)){
                     state_timer = now;
+                    int target_floor = active_requests[0];
 
                     if(current_floor < target_floor){
                         current_floor++;
