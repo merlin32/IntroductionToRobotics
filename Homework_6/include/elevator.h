@@ -21,13 +21,20 @@ enum elevator_state{
 
 struct LogEvent{
     bool is_warning;
+    int core_id;
     char message[64];
+};
+
+struct ButtonEvent{
+    int button_index;
+    bool is_pressed;
 };
 
 void elevator_init();
 void elevator_floor_request(const int requested_floor);
 void elevator_doors_control(const bool is_pressed);
 void elevator_emergency_control(const bool is_pressed);
+void elevator_button_event(const int button_index, const bool is_pressed);
 void elevator_simulation(void* pvParameter);
 void elevator_logger(void* pvParameter);
 

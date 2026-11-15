@@ -13,9 +13,6 @@ constexpr bool COMMON_ANODE = false;
 constexpr uint8_t DISPLAY_ON = COMMON_ANODE ? 1 : 0;
 constexpr uint8_t DISPLAY_OFF = COMMON_ANODE ? 0 : 1;
 
-constexpr uint8_t SEGMENT_ON = COMMON_ANODE ? 0 : 1;
-constexpr uint8_t SEGMENT_OFF = COMMON_ANODE ? 1 : 0;
-
 constexpr uint8_t byteEncoding[4] = {
     0b00000000, //nothing on display
     0b01100000, //1

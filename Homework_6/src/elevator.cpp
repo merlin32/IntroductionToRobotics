@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdarg>
 
+static QueueHandle_t button_queue = nullptr;
 static QueueHandle_t log_queue = nullptr;
 
 static const char *TAG = "ELEVATOR";
@@ -47,6 +48,7 @@ static void send_log(const bool is_warning, const char* format, ...){
 
     LogEvent event = {};
     event.is_warning = is_warning;
+    event.core_id = xPortGetCoreID();
 
     va_list args;
     va_start(args, format);
@@ -109,6 +111,7 @@ static void sort_active_requests(){
 }
 
 void elevator_init(){
+    button_queue = xQueueCreate(16, sizeof(ButtonEvent));
     log_queue = xQueueCreate(16, sizeof(LogEvent));
 
     display_digit(byteEncoding[current_floor + 1]);
@@ -116,9 +119,6 @@ void elevator_init(){
 
     xTaskCreatePinnedToCore(elevator_logger, "Elevator Logger", 4096, nullptr, 3, nullptr, 0);
     xTaskCreatePinnedToCore(elevator_simulation, "Elevator Sim", 4096, nullptr, 5, nullptr, 1);
-
-    send_log(false, "Initialized at Floor %d", current_floor + 1);
-    send_log(false, "State: DOORS_OPEN\n");
 }
 
 void elevator_floor_request(const int requested_floor){
@@ -205,8 +205,42 @@ void elevator_emergency_control(const bool is_pressed){
     }
 }
 
+void elevator_button_event(const int button_index, const bool is_pressed){
+    if (button_queue == nullptr){
+        return;
+    }
+
+    if (is_pressed){
+        if (button_index < floors_count){
+            send_log(false, "Floor %d button pressed", button_index + 1);
+        } else if (button_index == floors_count){
+            send_log(false, "Emergency button pressed");
+        } else if (button_index == floors_count + 1){
+            send_log(false, "Doors control button pressed");
+        }
+    }
+
+    ButtonEvent event = {button_index, is_pressed};
+    xQueueSend(button_queue, &event, 0);
+}
+
 void elevator_simulation(void* pvParameter){
+    ButtonEvent btn_event = {};
+
+    send_log(false, "Initialized at Floor %d", current_floor + 1);
+    send_log(false, "State: DOORS_OPEN\n");
+
     while(true){
+        while(xQueueReceive(button_queue, &btn_event, 0) == pdPASS){
+            if(btn_event.button_index == floors_count){
+                elevator_emergency_control(btn_event.is_pressed);
+            } else if(btn_event.button_index == floors_count + 1){
+                elevator_doors_control(btn_event.is_pressed);
+            } else if(btn_event.is_pressed){
+                elevator_floor_request(btn_event.button_index);
+            }
+        }
+
         TickType_t now = xTaskGetTickCount();
 
         switch(current_state){
@@ -335,7 +369,7 @@ void elevator_simulation(void* pvParameter){
                     }
                     active_requests_count = 1;
 
-                    state_timer = now - elapsed_travel_ticks;
+                    state_timer = xTaskGetTickCount() - elapsed_travel_ticks;
                     current_state = MOVING;
 
                     send_log(false, "Emergency reset");
@@ -351,13 +385,14 @@ void elevator_simulation(void* pvParameter){
 
 void elevator_logger(void* pvParameter){
     LogEvent event = {};
+    ESP_LOGI(TAG, "[CORE %d] Logger task started", xPortGetCoreID());
 
     while(true){
         if(xQueueReceive(log_queue, &event, portMAX_DELAY) == pdPASS){
             if(event.is_warning){
-                ESP_LOGW(TAG, "%s", event.message);
+                ESP_LOGW(TAG, "[CORE %d] %s", event.core_id, event.message);
             } else {
-                ESP_LOGI(TAG, "%s", event.message);
+                ESP_LOGI(TAG, "[CORE %d] %s", event.core_id, event.message);
             }
         }
     }

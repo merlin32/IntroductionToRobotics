@@ -31,16 +31,12 @@ void button_init(){
     button_config(BTN_EMERGENCY, i++);
     button_config(BTN_DOORS_CONTROL, i);
     ESP_LOGI(TAG, "All buttons initialized");
-    xTaskCreate(button_press, 
-                "Button Press", 
-                2048, 
-                nullptr, 
-                5, 
-                nullptr);
+    xTaskCreatePinnedToCore(button_press, "Button Press", 2048, nullptr, 5, nullptr, 0);
 }
 
 void button_press(void* pvParameter){
     static TickType_t last_debounce_time[buttons_count] = {};
+    ESP_LOGI(TAG, "[CORE %d] Button task started", xPortGetCoreID());
     while(true){
         TickType_t now = xTaskGetTickCount();
         for(int i = 0; i < buttons_count; i++){
@@ -62,13 +58,7 @@ void button_press(void* pvParameter){
             if(now - last_debounce_time[i] >= DEBOUNCE_INTERVAL){
                 if(reading != buttons_states[i]){
                     buttons_states[i] = reading;
-                    if(i == floors_count){
-                        elevator_emergency_control(buttons_states[i]);
-                    } else if(i == floors_count + 1){
-                        elevator_doors_control(buttons_states[i]);
-                    } else if(buttons_states[i]){
-                        elevator_floor_request(i);
-                    }
+                    elevator_button_event(i, buttons_states[i]);
                 }
             }
         }
