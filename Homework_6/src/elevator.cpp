@@ -26,9 +26,19 @@ static bool emergency_reset_holding = false;
 static int emergency_beeps = 0;
 
 static const Note ARRIVAL_MELODY[2] = {
-    {784, 300},
-    {659, 500}
+    {1568, 250},
+    {1319, 450}
 };
+
+static const Note MOVING_MELODY[6] = {
+    {262, 300},
+    {330, 300},
+    {392, 300},
+    {440, 300},
+    {392, 300},
+    {262, 400}
+};
+constexpr int MOVING_MELODY_LEN = sizeof(MOVING_MELODY) / sizeof(MOVING_MELODY[0]);
 
 static void send_log(const bool is_warning, const char* format, ...){
     if (log_queue == nullptr){
@@ -230,7 +240,7 @@ void elevator_simulation(void* pvParameter){
                 buzzer_play_tone(1000, pdMS_TO_TICKS(300));
 
                 if(now - state_timer >= pdMS_TO_TICKS(DOORS_CLOSING_MS)){
-                    buzzer_play_tone(0, 0);
+                    buzzer_play_melody(nullptr, 0);
                     current_state = MOVING;
                     state_timer = now;
 
@@ -243,7 +253,7 @@ void elevator_simulation(void* pvParameter){
                     emergency_triggered = false;
                     elapsed_travel_ticks = now - state_timer;
                     emergency_beeps = 0;
-                    buzzer_play_tone(0, 0);
+                    buzzer_play_melody(nullptr, 0);
                     current_state = EMERGENCY;
 
                     send_log(true, "EMERGENCY stop triggered!");
@@ -252,6 +262,7 @@ void elevator_simulation(void* pvParameter){
                 }
 
                 led_blink(LED_ELEVATOR_STATUS, LED_BLINK_TIME);
+                buzzer_play_melody(MOVING_MELODY, MOVING_MELODY_LEN);
 
                 if(now - state_timer >= pdMS_TO_TICKS(ELEVATOR_TRAVEL_MS)){
                     state_timer = now;
@@ -274,6 +285,7 @@ void elevator_simulation(void* pvParameter){
                         send_log(false, "Arrived at Floor %d", current_floor + 1);
                         send_log(false, "State: DOORS_OPENING\n");
                     } else {
+                        buzzer_play_melody(nullptr, 0);
                         send_log(false, "Reached Floor %d\n", current_floor + 1);
                     }
                 }
@@ -315,7 +327,7 @@ void elevator_simulation(void* pvParameter){
 
                 if (emergency_reset_holding && (now - emergency_press_timer >= pdMS_TO_TICKS(EMERGENCY_RESET_MS))){
                     emergency_reset_holding = false;
-                    buzzer_play_tone(0, 0);
+                    buzzer_play_melody(nullptr, 0);
 
                     for (int i = 1; i < active_requests_count; i++){
                         floor_requested[active_requests[i]] = false;
