@@ -62,16 +62,12 @@ void button_press(void* pvParameter){
             if(now - last_debounce_time[i] >= DEBOUNCE_INTERVAL){
                 if(reading != buttons_states[i]){
                     buttons_states[i] = reading;
-                    if(buttons_states[i]){
-                        if(i < floors_count){
-                            elevator_floor_request(i);
-                        } else if(i == floors_count){
-                            ESP_LOGW(TAG, "EMERGENCY button pressed");
-  
-                        } else if(i == floors_count + 1){
-                            ESP_LOGI(TAG, "DOORS CONTROL button pressed");
-
-                        }
+                    if(i == floors_count){
+                        elevator_emergency_control(buttons_states[i]);
+                    } else if(i == floors_count + 1){
+                        elevator_doors_control(buttons_states[i]);
+                    } else if(buttons_states[i]){
+                        elevator_floor_request(i);
                     }
                 }
             }

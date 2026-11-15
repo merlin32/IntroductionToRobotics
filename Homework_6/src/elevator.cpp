@@ -13,9 +13,17 @@ static const char *TAG = "ELEVATOR";
 
 static int current_floor = 0;
 static elevator_state current_state = DOORS_OPEN;
+static TickType_t state_timer = 0;
 static bool floor_requested[floors_count] = {false};
 static int active_requests[floors_count] = {};
 static int active_requests_count = 0;
+static bool doors_held = false;
+static bool doors_reopened = false;
+static bool emergency_triggered = false;
+static TickType_t elapsed_travel_ticks = 0;
+static TickType_t emergency_press_timer = 0;
+static bool emergency_reset_holding = false;
+static int emergency_beeps = 0;
 
 static const Note ARRIVAL_MELODY[2] = {
     {784, 300},
@@ -108,6 +116,11 @@ void elevator_floor_request(const int requested_floor){
         return;
     }
 
+    if (current_state == EMERGENCY){
+        send_log(true, "Request for Floor %d ignored (EMERGENCY state)\n", requested_floor + 1);
+        return;
+    }
+
     if (current_floor == requested_floor && current_state == DOORS_OPEN){
         send_log(true, "Request for Floor %d ignored (already at Floor %d)\n", requested_floor + 1, requested_floor + 1);
         return;
@@ -140,18 +153,68 @@ void elevator_floor_request(const int requested_floor){
     }
 }
 
-void elevator_simulation(void* pvParameter){
-    TickType_t state_timer = 0;
+void elevator_doors_control(const bool is_pressed){
+    if (!is_pressed){
+        if (doors_held){
+            doors_held = false;
+            state_timer = xTaskGetTickCount();
+            send_log(false, "Doors control released\n");
+        }
+        return;
+    }
 
+    if ((current_state != DOORS_OPEN && current_state != DOORS_CLOSING) || active_requests_count == 0){
+        return;
+    }
+
+    doors_held = true;
+    state_timer = xTaskGetTickCount();
+
+    if (current_state == DOORS_CLOSING){
+        doors_reopened = true;
+        buzzer_play_tone(0, 0);
+        current_state = DOORS_OPEN;
+        send_log(false, "Doors closing interrupted");
+        send_log(false, "State: DOORS_OPEN\n");
+    } else {
+        send_log(false, "Holding doors open\n");
+    }
+}
+
+void elevator_emergency_control(const bool is_pressed){
+    if (!is_pressed){
+        emergency_reset_holding = false;
+        return;
+    }
+
+    if (current_state == MOVING){
+        emergency_triggered = true;
+    } else if (current_state == EMERGENCY){
+        emergency_reset_holding = true;
+        emergency_press_timer = xTaskGetTickCount();
+    }
+}
+
+void elevator_simulation(void* pvParameter){
     while(true){
         TickType_t now = xTaskGetTickCount();
 
         switch(current_state){
-            case DOORS_OPEN:
+            case DOORS_OPEN: {
                 led_blink_reset(LED_ELEVATOR_STATUS);
 
-                if(now - state_timer >= pdMS_TO_TICKS(DOORS_OPENING_MS)){
+                if (doors_held){
+                    state_timer = now;
+                    break;
+                }
+
+                TickType_t open_duration = doors_reopened
+                    ? pdMS_TO_TICKS(DOORS_REOPEN_MS)
+                    : pdMS_TO_TICKS(DOORS_OPENING_MS);
+
+                if(now - state_timer >= open_duration){
                     if(active_requests_count > 0){
+                        doors_reopened = false;
                         current_state = DOORS_CLOSING;
                         state_timer = now;
                         buzzer_play_tone(0, 0);
@@ -161,6 +224,7 @@ void elevator_simulation(void* pvParameter){
                     }
                 }
                 break;
+            }
 
             case DOORS_CLOSING:
                 buzzer_play_tone(1000, pdMS_TO_TICKS(300));
@@ -175,6 +239,18 @@ void elevator_simulation(void* pvParameter){
                 break;
 
             case MOVING:
+                if (emergency_triggered){
+                    emergency_triggered = false;
+                    elapsed_travel_ticks = now - state_timer;
+                    emergency_beeps = 0;
+                    buzzer_play_tone(0, 0);
+                    current_state = EMERGENCY;
+
+                    send_log(true, "EMERGENCY stop triggered!");
+                    send_log(true, "State: EMERGENCY\n");
+                    break;
+                }
+
                 led_blink(LED_ELEVATOR_STATUS, LED_BLINK_TIME);
 
                 if(now - state_timer >= pdMS_TO_TICKS(ELEVATOR_TRAVEL_MS)){
@@ -225,6 +301,34 @@ void elevator_simulation(void* pvParameter){
                     send_log(false, "Request for Floor %d completed", current_floor + 1);
                     send_queue_log();
                     send_log(false, "State: DOORS_OPEN\n");
+                }
+                break;
+
+            case EMERGENCY:
+                led_blink(LED_ELEVATOR_STATUS, LED_EMERGENCY_BLINK_TIME);
+
+                if (emergency_beeps < 3 && buzzer_play_tone(1000, pdMS_TO_TICKS(200))){
+                    emergency_beeps++;
+                    buzzer_play_tone(0, 0);
+                    vTaskDelay(pdMS_TO_TICKS(100));
+                }
+
+                if (emergency_reset_holding && (now - emergency_press_timer >= pdMS_TO_TICKS(EMERGENCY_RESET_MS))){
+                    emergency_reset_holding = false;
+                    buzzer_play_tone(0, 0);
+
+                    for (int i = 1; i < active_requests_count; i++){
+                        floor_requested[active_requests[i]] = false;
+                        ESP_ERROR_CHECK(gpio_set_level(LED_FLOORS[active_requests[i]], 0));
+                    }
+                    active_requests_count = 1;
+
+                    state_timer = now - elapsed_travel_ticks;
+                    current_state = MOVING;
+
+                    send_log(false, "Emergency reset");
+                    send_queue_log();
+                    send_log(false, "State: MOVING\n");
                 }
                 break;
         }

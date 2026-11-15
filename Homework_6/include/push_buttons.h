@@ -7,8 +7,8 @@
 #include "freertos/task.h"
 
 constexpr gpio_num_t BTN_FLOORS[3] = {GPIO_NUM_23, GPIO_NUM_22, GPIO_NUM_21};
-constexpr gpio_num_t BTN_EMERGENCY = GPIO_NUM_14;
-constexpr gpio_num_t BTN_DOORS_CONTROL = GPIO_NUM_13;
+constexpr gpio_num_t BTN_EMERGENCY = GPIO_NUM_13;
+constexpr gpio_num_t BTN_DOORS_CONTROL = GPIO_NUM_14;
 constexpr int floors_count = sizeof(BTN_FLOORS) / sizeof(BTN_FLOORS[0]);
 constexpr int buttons_count = floors_count + 2;
 constexpr TickType_t DEBOUNCE_INTERVAL = pdMS_TO_TICKS(30);

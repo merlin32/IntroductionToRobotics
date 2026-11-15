@@ -8,12 +8,15 @@
 constexpr TickType_t DOORS_CLOSING_MS = 2000;
 constexpr TickType_t ELEVATOR_TRAVEL_MS = 3000;
 constexpr TickType_t DOORS_OPENING_MS = 2000;
+constexpr TickType_t DOORS_REOPEN_MS = 1000;
+constexpr TickType_t EMERGENCY_RESET_MS = 1000;
 
 enum elevator_state{
     DOORS_OPEN,
     DOORS_CLOSING,
     MOVING,
-    DOORS_OPENING
+    DOORS_OPENING,
+    EMERGENCY
 };
 
 struct LogEvent{
@@ -23,6 +26,8 @@ struct LogEvent{
 
 void elevator_init();
 void elevator_floor_request(const int requested_floor);
+void elevator_doors_control(const bool is_pressed);
+void elevator_emergency_control(const bool is_pressed);
 void elevator_simulation(void* pvParameter);
 void elevator_logger(void* pvParameter);
 
