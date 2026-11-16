@@ -98,7 +98,7 @@ A real-time **Three-Floor Elevator Simulator** built on an ESP32 using the **nat
 <img src="schematics/ThreeFloorElevator_schem.jpg" alt="Circuit Schematic" width="600">
 
 #### Assembled Physical Circuit
-<img src="images/PhysicalCircuit.jpg" alt="Physical Circuit" width="500">
+<img src="images/PhysicalCircuit.jpg" alt="Physical Circuit" height="600">
 
 ### Project Structure
 
