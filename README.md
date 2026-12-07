@@ -9,4 +9,5 @@ Each homework has an attached link below and includes the requirement, files, im
 [Homework 3](./Homework%203/) - **Fan Control and Status Panel**\
 [Homework 4](./Homework%204/) - **Smart Lamp Controller**\
 [Homework 5](./Homework%205/) - **Stop the counter!**\
-[Homework 6](./Homework_6) - **Three-Floor Elevator Controller**
+[Homework 6](./Homework_6) - **Three-Floor Elevator Controller**\
+[Homework 7](./Homework_7) - **PvZ Mini (Plants vs. Zombies)**
